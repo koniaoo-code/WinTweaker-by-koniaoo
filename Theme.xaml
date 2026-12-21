@@ -1,110 +1,202 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:h="clr-namespace:WinTweaker.Helpers">
 
-    <!-- ── Google Material You (M3) Dynamic Pastel Palette ───────── -->
-    <Color x:Key="Orange">#FFA8C7FA</Color>
-    <Color x:Key="OrangeHover">#FFC2D9FC</Color>
-    <SolidColorBrush x:Key="OrangeBrush"           Color="{DynamicResource Orange}"/>
-    <SolidColorBrush x:Key="OrangeHoverBrush"      Color="{DynamicResource OrangeHover}"/>
-    <SolidColorBrush x:Key="OnOrangeBrush"         Color="#FF003062"/>
-    <SolidColorBrush x:Key="OrangeContainerBrush"   Color="#FF1E385B"/>
-    <SolidColorBrush x:Key="OnOrangeContainerBrush" Color="#FFD3E3FD"/>
+    <!-- Material 3 color roles (dark scheme). BuildLight() mirrors every key. -->
+    <SolidColorBrush x:Key="PrimaryBrush"                 Color="#FFA8C7FA"/>
+    <SolidColorBrush x:Key="OnPrimaryBrush"               Color="#FF003062"/>
+    <SolidColorBrush x:Key="SecondaryContainerBrush"      Color="#FF263750"/>
+    <SolidColorBrush x:Key="OnSecondaryContainerBrush"    Color="#FFD3E3FD"/>
 
-    <SolidColorBrush x:Key="BgDarkBrush"           Color="#FF101216"/>
-    <SolidColorBrush x:Key="BgCardBrush"           Color="#FF1A1D23"/>
-    <SolidColorBrush x:Key="BgCardHoverBrush"      Color="#FF232730"/>
-    <SolidColorBrush x:Key="BgSidebarBrush"        Color="#FF15171C"/>
-    <SolidColorBrush x:Key="BgPanelBrush"          Color="#FF121418"/>
-    <SolidColorBrush x:Key="CardBorderBrush"       Color="#FF2B2F3A"/>
-    <SolidColorBrush x:Key="PrimaryTextBrush"      Color="#FFE3E2E6"/>
-    <SolidColorBrush x:Key="SecBrush"              Color="#FFC4C6D0"/>
-    <SolidColorBrush x:Key="MutedBrush"            Color="#FF8E919A"/>
-    <SolidColorBrush x:Key="GreenBrush"            Color="#FF7ADA96"/>
-    <SolidColorBrush x:Key="RedBrush"              Color="#FFF28B82"/>
-    <SolidColorBrush x:Key="SwitchOffBrush"        Color="#FF1E2127"/>
-    <SolidColorBrush x:Key="SwitchOffBorderBrush"  Color="#FF8C919D"/>
-    <SolidColorBrush x:Key="SwitchOffThumbBrush"   Color="#FF938F99"/>
-    <SolidColorBrush x:Key="SwitchOnThumbBrush"    Color="#FF003062"/>
-    <SolidColorBrush x:Key="NavHoverBrush"         Color="#FF1E222A"/>
-    <SolidColorBrush x:Key="NavActiveBrush"        Color="#FF263750"/>
-    <SolidColorBrush x:Key="NavActiveTextBrush"    Color="#FFD3E3FD"/>
-    <SolidColorBrush x:Key="ScrollThumbBrush"      Color="#408E919A"/>
-    <SolidColorBrush x:Key="ChipBrush"             Color="#FF20242D"/>
-    <SolidColorBrush x:Key="ChipHoverBrush"        Color="#FF2A303C"/>
-    <SolidColorBrush x:Key="SearchBrush"           Color="#FF181A20"/>
-    <SolidColorBrush x:Key="BtnSecondaryBrush"     Color="#FF242832"/>
-    <SolidColorBrush x:Key="BtnSecondaryHoverBrush" Color="#FF2E3442"/>
-    <SolidColorBrush x:Key="BtnSecondaryTextBrush" Color="#FFE3E2E6"/>
+    <SolidColorBrush x:Key="SurfaceBrush"                 Color="#FF101216"/>
+    <SolidColorBrush x:Key="SurfaceContainerLowestBrush"  Color="#FF0B0D11"/>
+    <SolidColorBrush x:Key="SurfaceContainerLowBrush"     Color="#FF15171C"/>
+    <SolidColorBrush x:Key="SurfaceContainerBrush"        Color="#FF191C22"/>
+    <SolidColorBrush x:Key="SurfaceContainerHighBrush"    Color="#FF20242C"/>
+    <SolidColorBrush x:Key="SurfaceContainerHighestBrush" Color="#FF272B35"/>
 
-    <!-- Subtle Material You soft tonal gradient -->
-    <LinearGradientBrush x:Key="OrangeGradient" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FFA8C7FA" Offset="0"/>
-        <GradientStop Color="#FF90B6F8" Offset="1"/>
-    </LinearGradientBrush>
-    <LinearGradientBrush x:Key="OrangeGradientHover" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#FFC2D9FC" Offset="0"/>
-        <GradientStop Color="#FFA8C7FA" Offset="1"/>
-    </LinearGradientBrush>
+    <SolidColorBrush x:Key="OnSurfaceBrush"               Color="#FFE3E2E6"/>
+    <SolidColorBrush x:Key="OnSurfaceVariantBrush"        Color="#FFC4C6D0"/>
+    <SolidColorBrush x:Key="OutlineVariantBrush"          Color="#FF2B2F3A"/>
 
-    <!-- ── Material You (M3) Animated Switch (16px → 24px) ──────── -->
+    <SolidColorBrush x:Key="ErrorBrush"                   Color="#FFF28B82"/>
+    <SolidColorBrush x:Key="OnErrorBrush"                 Color="#FF601410"/>
+    <SolidColorBrush x:Key="SuccessBrush"                 Color="#FF7ADA96"/>
+    <SolidColorBrush x:Key="OnSuccessBrush"               Color="#FF00391C"/>
+
+    <SolidColorBrush x:Key="InverseSurfaceBrush"          Color="#FFE3E2E6"/>
+    <SolidColorBrush x:Key="InverseOnSurfaceBrush"        Color="#FF2D3036"/>
+
+    <SolidColorBrush x:Key="SwitchTrackOffBrush"          Color="#FF272B35"/>
+    <SolidColorBrush x:Key="SwitchOutlineBrush"           Color="#FF8E919A"/>
+    <SolidColorBrush x:Key="SwitchThumbOffBrush"          Color="#FF938F99"/>
+    <SolidColorBrush x:Key="ScrollThumbBrush"             Color="#408E919A"/>
+
+    <!-- Shared button component: 40px height, pill, 8% hover / 12% press and focus. -->
+    <Style x:Key="ButtonBase" TargetType="Button">
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="MinHeight" Value="40"/>
+        <Setter Property="Padding" Value="16,0"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="root">
+                        <Border x:Name="bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="20"/>
+                        <Border x:Name="state" Background="{TemplateBinding Foreground}"
+                                CornerRadius="20" Opacity="0" IsHitTestVisible="False"/>
+                        <Border x:Name="focus" BorderBrush="{DynamicResource PrimaryBrush}"
+                                BorderThickness="2" CornerRadius="20" Opacity="0" IsHitTestVisible="False"/>
+                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                          RecognizesAccessKey="True"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="state" Property="Opacity" Value="0.08"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="state" Property="Opacity" Value="0.12"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="state" Property="Opacity" Value="0.12"/>
+                            <Setter TargetName="focus" Property="Opacity" Value="1"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="root" Property="Opacity" Value="0.38"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="FilledButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnPrimaryBrush}"/>
+    </Style>
+
+    <Style x:Key="TonalButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource SecondaryContainerBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnSecondaryContainerBrush}"/>
+    </Style>
+
+    <Style x:Key="OutlinedButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource OutlineVariantBrush}"/>
+    </Style>
+
+    <Style x:Key="TextButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+    </Style>
+
+    <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Background" Value="{DynamicResource ErrorBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnErrorBrush}"/>
+    </Style>
+
+    <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource OnSurfaceVariantBrush}"/>
+        <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+        <Setter Property="FontSize" Value="14"/>
+    </Style>
+
+    <!-- Material 3 switch: 52x32 track, thumb 16px (off) to 24px (on). -->
     <Style x:Key="Switch" TargetType="ToggleButton">
         <Setter Property="Width" Value="52"/>
         <Setter Property="Height" Value="32"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToggleButton">
-                    <Border x:Name="track" CornerRadius="16"
-                            Background="{DynamicResource SwitchOffBrush}"
-                            BorderThickness="2" BorderBrush="{DynamicResource SwitchOffBorderBrush}">
-                        <Border x:Name="thumb" Width="16" Height="16" CornerRadius="12"
-                                Background="{DynamicResource SwitchOffThumbBrush}"
+                    <Grid Background="Transparent">
+                        <Border x:Name="state" Width="40" Height="40" CornerRadius="20"
                                 HorizontalAlignment="Left" VerticalAlignment="Center"
-                                Margin="7,0,0,0"
-                                RenderTransformOrigin="0.5,0.5">
-                            <Border.RenderTransform>
-                                <TranslateTransform x:Name="thumbT" X="0"/>
-                            </Border.RenderTransform>
+                                Margin="-4,0,0,0"
+                                Background="{DynamicResource OnSurfaceBrush}"
+                                Opacity="0" IsHitTestVisible="False"/>
+                        <Border x:Name="focus" CornerRadius="19" Margin="-3"
+                                BorderThickness="2" BorderBrush="{DynamicResource PrimaryBrush}"
+                                Opacity="0" IsHitTestVisible="False"/>
+                        <Border x:Name="track" CornerRadius="16"
+                                Background="{DynamicResource SwitchTrackOffBrush}"
+                                BorderThickness="2" BorderBrush="{DynamicResource SwitchOutlineBrush}">
+                            <Border x:Name="thumb" Width="16" Height="16" CornerRadius="12"
+                                    Background="{DynamicResource SwitchThumbOffBrush}"
+                                    HorizontalAlignment="Left" VerticalAlignment="Center"
+                                    Margin="6,0,0,0"/>
                         </Border>
-                    </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource OrangeBrush}"/>
+                            <Setter TargetName="state" Property="Opacity" Value="0.08"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="state" Property="Opacity" Value="0.12"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="state" Property="Opacity" Value="0.12"/>
+                            <Setter TargetName="focus" Property="Opacity" Value="1"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="track" Property="Background" Value="{DynamicResource OrangeBrush}"/>
-                            <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource OrangeBrush}"/>
-                            <Setter TargetName="thumb" Property="Background" Value="{DynamicResource SwitchOnThumbBrush}"/>
+                            <Setter TargetName="state" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                            <Setter TargetName="state" Property="Margin" Value="16,0,0,0"/>
+                            <Setter TargetName="track" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+                            <Setter TargetName="track" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+                            <Setter TargetName="thumb" Property="Background" Value="{DynamicResource OnPrimaryBrush}"/>
+                            <Setter TargetName="thumb" Property="Width" Value="24"/>
+                            <Setter TargetName="thumb" Property="Height" Value="24"/>
+                            <Setter TargetName="thumb" Property="Margin" Value="22,0,0,0"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="thumbT"
-                                                         Storyboard.TargetProperty="X"
-                                                         To="21" Duration="0:0:0.20">
-                                            <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
-                                            </DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
+                                        <ThicknessAnimation Storyboard.TargetName="state"
+                                                            Storyboard.TargetProperty="Margin"
+                                                            From="-4,0,0,0" To="16,0,0,0" Duration="0:0:0.2">
+                                            <ThicknessAnimation.EasingFunction>
+                                                <h:MaterialEasing/>
+                                            </ThicknessAnimation.EasingFunction>
+                                        </ThicknessAnimation>
                                         <DoubleAnimation Storyboard.TargetName="thumb"
                                                          Storyboard.TargetProperty="Width"
-                                                         To="24" Duration="0:0:0.20">
+                                                         From="16" To="24" Duration="0:0:0.2">
                                             <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
+                                                <h:MaterialEasing/>
                                             </DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                         <DoubleAnimation Storyboard.TargetName="thumb"
                                                          Storyboard.TargetProperty="Height"
-                                                         To="24" Duration="0:0:0.20">
+                                                         From="16" To="24" Duration="0:0:0.2">
                                             <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
+                                                <h:MaterialEasing/>
                                             </DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                         <ThicknessAnimation Storyboard.TargetName="thumb"
                                                             Storyboard.TargetProperty="Margin"
-                                                            To="4,0,0,0" Duration="0:0:0.20">
+                                                            From="6,0,0,0" To="22,0,0,0" Duration="0:0:0.2">
                                             <ThicknessAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
+                                                <h:MaterialEasing/>
                                             </ThicknessAnimation.EasingFunction>
                                         </ThicknessAnimation>
                                     </Storyboard>
@@ -113,32 +205,32 @@
                             <Trigger.ExitActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="thumbT"
-                                                         Storyboard.TargetProperty="X"
-                                                         To="0" Duration="0:0:0.18">
-                                            <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
-                                            </DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
+                                        <ThicknessAnimation Storyboard.TargetName="state"
+                                                            Storyboard.TargetProperty="Margin"
+                                                            From="16,0,0,0" To="-4,0,0,0" Duration="0:0:0.15">
+                                            <ThicknessAnimation.EasingFunction>
+                                                <h:MaterialEasing/>
+                                            </ThicknessAnimation.EasingFunction>
+                                        </ThicknessAnimation>
                                         <DoubleAnimation Storyboard.TargetName="thumb"
                                                          Storyboard.TargetProperty="Width"
-                                                         To="16" Duration="0:0:0.18">
+                                                         From="24" To="16" Duration="0:0:0.15">
                                             <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
+                                                <h:MaterialEasing/>
                                             </DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                         <DoubleAnimation Storyboard.TargetName="thumb"
                                                          Storyboard.TargetProperty="Height"
-                                                         To="16" Duration="0:0:0.18">
+                                                         From="24" To="16" Duration="0:0:0.15">
                                             <DoubleAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
+                                                <h:MaterialEasing/>
                                             </DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                         <ThicknessAnimation Storyboard.TargetName="thumb"
                                                             Storyboard.TargetProperty="Margin"
-                                                            To="7,0,0,0" Duration="0:0:0.18">
+                                                            From="22,0,0,0" To="6,0,0,0" Duration="0:0:0.15">
                                             <ThicknessAnimation.EasingFunction>
-                                                <CubicEase EasingMode="EaseOut"/>
+                                                <h:MaterialEasing/>
                                             </ThicknessAnimation.EasingFunction>
                                         </ThicknessAnimation>
                                     </Storyboard>
@@ -149,209 +241,99 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-    </Style>
-
-    <!-- ── Material You Surface Card (Tweak row) ──────────────── -->
-    <Style x:Key="RowBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource BgCardBrush}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
-        <Setter Property="CornerRadius" Value="14"/>
-        <Setter Property="Margin" Value="0,3"/>
         <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource BgCardHoverBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource OrangeBrush}"/>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.38"/>
             </Trigger>
         </Style.Triggers>
     </Style>
 
-    <!-- ── Material You Elevated Container ────────────────────── -->
+    <!-- Navigation item (sidebar) -->
+    <Style x:Key="NavButton" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource OnSurfaceVariantBrush}"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid>
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="20"/>
+                        <Border x:Name="state" Background="{TemplateBinding Foreground}"
+                                CornerRadius="20" Opacity="0" IsHitTestVisible="False"/>
+                        <Border x:Name="focus" BorderBrush="{DynamicResource PrimaryBrush}"
+                                BorderThickness="2" CornerRadius="20" Opacity="0" IsHitTestVisible="False"/>
+                        <ContentPresenter Margin="12,0" VerticalAlignment="Center"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          ContentSource="Content" RecognizesAccessKey="True"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="state" Property="Opacity" Value="0.08"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="state" Property="Opacity" Value="0.12"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="state" Property="Opacity" Value="0.12"/>
+                            <Setter TargetName="focus" Property="Opacity" Value="1"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource SecondaryContainerBrush}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource OnSecondaryContainerBrush}"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.38"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Surface containers -->
+    <Style x:Key="RowBorder" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource SurfaceContainerBrush}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource OutlineVariantBrush}"/>
+        <Setter Property="CornerRadius" Value="16"/>
+    </Style>
+
     <Style x:Key="CardBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource BgCardBrush}"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceContainerBrush}"/>
         <Setter Property="CornerRadius" Value="16"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource BgCardHoverBrush}"/>
-            </Trigger>
-        </Style.Triggers>
+        <Setter Property="BorderBrush" Value="{DynamicResource OutlineVariantBrush}"/>
     </Style>
 
-    <!-- ── Material You Pill Primary Button ───────────────── -->
-    <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{DynamicResource OnOrangeBrush}"/>
-        <Setter Property="FontFamily" Value="Segoe UI"/>
-        <Setter Property="FontSize" Value="13.5"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="{DynamicResource OrangeBrush}" CornerRadius="20" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource OrangeHoverBrush}"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.85"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- ── Material You Pill Nav Button (Sidebar) ─────────── -->
-    <Style x:Key="NavButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{DynamicResource SecBrush}"/>
-        <Setter Property="FontFamily" Value="Segoe UI"/>
-        <Setter Property="FontSize" Value="12.5"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Height" Value="36"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="HorizontalContentAlignment" Value="Left"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="18" Padding="12,0">
-                        <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource NavHoverBrush}"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- ── Material You Small Pill Button ─────────────────── -->
-    <Style x:Key="SmallButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
-        <Setter Property="FontFamily" Value="Segoe UI"/>
-        <Setter Property="FontSize" Value="12"/>
-        <Setter Property="FontWeight" Value="Medium"/>
-        <Setter Property="Height" Value="34"/>
-        <Setter Property="Padding" Value="11,0"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="{DynamicResource ChipBrush}" CornerRadius="17"
-                            BorderThickness="1" BorderBrush="{DynamicResource CardBorderBrush}"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource ChipHoverBrush}"/>
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource OrangeBrush}"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.85"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- ── Material You Pill Flat/Action Button ───────────── -->
-    <Style x:Key="FlatButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{DynamicResource OnOrangeBrush}"/>
-        <Setter Property="FontFamily" Value="Segoe UI"/>
-        <Setter Property="FontSize" Value="12.5"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Background" Value="{DynamicResource OrangeBrush}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="18" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.90"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.80"/>
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.5"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- ── Material You Secondary Tonal Button ────────────────── -->
-    <Style x:Key="SecondaryButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{DynamicResource BtnSecondaryTextBrush}"/>
-        <Setter Property="Background" Value="{DynamicResource BtnSecondaryBrush}"/>
-        <Setter Property="FontFamily" Value="Segoe UI"/>
-        <Setter Property="FontSize" Value="12.5"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Height" Value="38"/>
-        <Setter Property="Padding" Value="16,0"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="19"
-                            BorderThickness="1" BorderBrush="{DynamicResource CardBorderBrush}"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource BtnSecondaryHoverBrush}"/>
-                            <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource OrangeBrush}"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.82"/>
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="bd" Property="Opacity" Value="0.5"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- ── Material You Metric Card (Dashboard tiles) ─────────── -->
     <Style x:Key="MetricCardBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource BgCardBrush}"/>
-        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceContainerBrush}"/>
+        <Setter Property="CornerRadius" Value="16"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}"/>
-        <Setter Property="Padding" Value="14,12"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource OutlineVariantBrush}"/>
+        <Setter Property="Padding" Value="16,12"/>
         <Setter Property="Margin" Value="0,0,8,8"/>
-        <Style.Triggers>
-            <Trigger Property="IsMouseOver" Value="True">
-                <Setter Property="Background" Value="{DynamicResource BgCardHoverBrush}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource OrangeBrush}"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
-    <!-- ── Slim Modern ScrollBar ─────────────────────────── -->
+    <!-- Slim scrollbar -->
     <Style x:Key="SlimScrollThumb" TargetType="Thumb">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="th" CornerRadius="2.5" Background="{DynamicResource ScrollThumbBrush}" Margin="0"/>
+                    <Border x:Name="th" CornerRadius="4" Background="{DynamicResource ScrollThumbBrush}" Margin="0"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="th" Property="Background" Value="{DynamicResource OrangeBrush}"/>
+                            <Setter TargetName="th" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -373,12 +355,16 @@
 
     <Style TargetType="ScrollBar">
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Width" Value="5"/>
+        <Setter Property="Width" Value="8"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollBar">
                     <Grid Background="Transparent">
-                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True"
+                               Minimum="{TemplateBinding Minimum}"
+                               Maximum="{TemplateBinding Maximum}"
+                               Value="{TemplateBinding Value}"
+                               ViewportSize="{TemplateBinding ViewportSize}">
                             <Track.DecreaseRepeatButton>
                                 <RepeatButton Style="{DynamicResource SlimScrollRepeat}" Command="ScrollBar.PageUpCommand"/>
                             </Track.DecreaseRepeatButton>
@@ -393,11 +379,47 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="Orientation" Value="Horizontal">
                             <Setter Property="Width" Value="Auto"/>
-                            <Setter Property="Height" Value="5"/>
+                            <Setter Property="Height" Value="8"/>
                             <Setter TargetName="PART_Track" Property="Orientation" Value="Horizontal"/>
                             <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ProgressBar">
+        <Setter Property="Height" Value="8"/>
+        <Setter Property="Background" Value="{DynamicResource SurfaceContainerHighestBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border x:Name="PART_Track" Background="{TemplateBinding Background}" CornerRadius="4"/>
+                        <Border x:Name="PART_Indicator" Background="{TemplateBinding Foreground}" CornerRadius="4"
+                                HorizontalAlignment="Left"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{DynamicResource InverseSurfaceBrush}"/>
+        <Setter Property="Foreground" Value="{DynamicResource InverseOnSurfaceBrush}"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="FontFamily" Value="Segoe UI"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="HasDropShadow" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="8">
+                        <ContentPresenter/>
+                    </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

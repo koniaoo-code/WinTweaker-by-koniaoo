@@ -5,27 +5,28 @@ public sealed record SvcItem(string Name, string Title, string Desc, bool Runnin
 /// <summary>Curated set of commonly-tweaked Windows services: status + on/off.</summary>
 public static class WinServices
 {
-    // name, friendly title, short description
-    private static readonly (string Name, string Title, string Desc)[] Curated =
+    // service name, friendly title, Russian description, English description
+    private static readonly (string Name, string Title, string RuDesc, string EnDesc)[] Curated =
     {
-        ("DiagTrack",        "Connected User Experiences", "Телеметрия и слежка Microsoft"),
-        ("dmwappushservice", "WAP Push Message Routing",   "Передаёт данные телеметрии"),
-        ("SysMain",          "SysMain (Superfetch)",       "Предзагрузка приложений в ОЗУ"),
-        ("WSearch",          "Windows Search",             "Индексирование поиска (нагрузка на диск)"),
-        ("Spooler",          "Print Spooler",              "Очередь печати (не нужна без принтера)"),
-        ("Fax",              "Fax",                        "Служба факса"),
-        ("RemoteRegistry",   "Remote Registry",            "Удалённый доступ к реестру (риск)"),
-        ("MapsBroker",       "Downloaded Maps Manager",    "Офлайн-карты"),
-        ("RetailDemo",       "Retail Demo Service",        "Демо-режим магазина"),
-        ("WMPNetworkSvc",    "WMP Network Sharing",        "Сетевой доступ Windows Media Player"),
-        ("XblGameSave",      "Xbox Live Game Save",        "Сохранения Xbox Live"),
-        ("PhoneSvc",         "Phone Service",              "Телефония"),
+        ("DiagTrack",        "Connected User Experiences", "Телеметрия и диагностика Microsoft", "Microsoft telemetry and diagnostics"),
+        ("dmwappushservice", "WAP Push Message Routing",   "Маршрутизация push-сообщений",       "Routes push messages"),
+        ("SysMain",          "SysMain (Superfetch)",       "Предзагрузка приложений в ОЗУ",      "Preloads apps into RAM"),
+        ("WSearch",          "Windows Search",             "Индексирование поиска",              "Search indexing"),
+        ("Spooler",          "Print Spooler",              "Очередь печати",                     "Print queue"),
+        ("Fax",              "Fax",                        "Служба факса",                       "Fax service"),
+        ("RemoteRegistry",   "Remote Registry",            "Удалённый доступ к реестру",         "Remote registry access"),
+        ("MapsBroker",       "Downloaded Maps Manager",    "Офлайн-карты",                       "Offline maps"),
+        ("RetailDemo",       "Retail Demo Service",        "Демо-режим магазина",                "Retail demo mode"),
+        ("WMPNetworkSvc",    "WMP Network Sharing",        "Сетевой доступ Windows Media Player", "Windows Media Player network sharing"),
+        ("XblGameSave",      "Xbox Live Game Save",        "Сохранения Xbox Live",               "Xbox Live saves"),
+        ("PhoneSvc",         "Phone Service",              "Телефония",                          "Telephony"),
     };
 
-    public static Task<List<SvcItem>> ScanAsync() => Task.Run(Scan);
+    public static Task<List<SvcItem>> ScanAsync(string lang) => Task.Run(() => Scan(lang));
 
-    private static List<SvcItem> Scan()
+    private static List<SvcItem> Scan(string lang)
     {
+        bool ru = lang != "en";
         string names = string.Join(",", Curated.Select(c => "'" + c.Name + "'"));
         string script =
             $"@({names}) | ForEach-Object {{ $s = Get-Service -Name $_ -ErrorAction SilentlyContinue; " +
@@ -44,7 +45,7 @@ public static class WinServices
         var list = new List<SvcItem>();
         foreach (var c in Curated)
             if (status.TryGetValue(c.Name, out var running))
-                list.Add(new SvcItem(c.Name, c.Title, c.Desc, running));
+                list.Add(new SvcItem(c.Name, c.Title, ru ? c.RuDesc : c.EnDesc, running));
         return list;
     }
 

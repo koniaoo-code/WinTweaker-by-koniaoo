@@ -35,7 +35,7 @@ public partial class App : Application
         new MainWindow().Show();
     }
 
-    // ── Light / dark theme ───────────────────────────────
+    // Light / dark theme
     public static void ApplyTheme(string theme)
     {
         var dicts = Current.Resources.MergedDictionaries;
@@ -61,42 +61,41 @@ public partial class App : Application
         old?.Close();
     }
 
+    // Mirrors every color key from Theme.xaml so light mode never falls back to dark tokens.
     private static ResourceDictionary BuildLight()
     {
         var d = new ResourceDictionary();
         void B(string key, byte r, byte g, byte b) =>
             d[key] = new SolidColorBrush(Color.FromRgb(r, g, b));
 
-        B("BgDarkBrush",           0xF7, 0xF9, 0xFD);
-        B("BgSidebarBrush",        0xEE, 0xF2, 0xF8);
-        B("BgPanelBrush",          0xF4, 0xF6, 0xFB);
-        B("BgCardBrush",           0xFF, 0xFF, 0xFF);
-        B("BgCardHoverBrush",      0xEE, 0xF3, 0xFB);
-        B("CardBorderBrush",       0xDC, 0xE1, 0xEC);
-        B("PrimaryTextBrush",      0x19, 0x1C, 0x20);
-        B("SecBrush",              0x43, 0x47, 0x4E);
-        B("MutedBrush",            0x73, 0x77, 0x7F);
-        B("OrangeBrush",           0x2B, 0x6C, 0xB0);
-        B("OrangeHoverBrush",      0x3D, 0x7E, 0xC4);
-        B("OnOrangeBrush",         0xFF, 0xFF, 0xFF);
-        B("GreenBrush",            0x1B, 0x87, 0x3F);
-        B("RedBrush",              0xBA, 0x1A, 0x1A);
-        B("SwitchOffBrush",        0xDA, 0xDF, 0xE9);
-        B("SwitchOffBorderBrush",  0x73, 0x77, 0x7F);
-        B("SwitchOffThumbBrush",   0x73, 0x77, 0x7F);
-        B("SwitchOnThumbBrush",    0xFF, 0xFF, 0xFF);
-        B("NavHoverBrush",         0xE3, 0xEA, 0xF4);
-        B("NavActiveBrush",        0xD7, 0xE3, 0xF4);
-        B("NavActiveTextBrush",    0x04, 0x1E, 0x49);
-        B("ScrollThumbBrush",      0xC0, 0xC6, 0xD4);
-        B("ChipBrush",             0xEA, 0xEE, 0xF6);
-        B("ChipHoverBrush",        0xDE, 0xE3, 0xED);
-        B("SearchBrush",           0xFF, 0xFF, 0xFF);
-        B("BtnSecondaryBrush",     0xE4, 0xE9, 0xF2);
-        B("BtnSecondaryHoverBrush",0xD8, 0xDF, 0xEA);
-        B("BtnSecondaryTextBrush", 0x19, 0x1C, 0x20);
-        B("OrangeContainerBrush",  0xD3, 0xE3, 0xF4);
-        B("OnOrangeContainerBrush",0x04, 0x1E, 0x49);
+        B("PrimaryBrush",                0x0B, 0x57, 0xD0);
+        B("OnPrimaryBrush",              0xFF, 0xFF, 0xFF);
+        B("SecondaryContainerBrush",     0xD3, 0xE3, 0xFD);
+        B("OnSecondaryContainerBrush",   0x04, 0x1E, 0x49);
+
+        B("SurfaceBrush",                0xF4, 0xF7, 0xFC);
+        B("SurfaceContainerLowestBrush", 0xFF, 0xFF, 0xFF);
+        B("SurfaceContainerLowBrush",    0xEE, 0xF2, 0xF8);
+        B("SurfaceContainerBrush",       0xFF, 0xFF, 0xFF);
+        B("SurfaceContainerHighBrush",   0xE9, 0xEE, 0xF6);
+        B("SurfaceContainerHighestBrush",0xDF, 0xE6, 0xF0);
+
+        B("OnSurfaceBrush",              0x19, 0x1C, 0x20);
+        B("OnSurfaceVariantBrush",       0x43, 0x47, 0x4E);
+        B("OutlineVariantBrush",         0xD4, 0xDA, 0xE4);
+
+        B("ErrorBrush",                  0xBA, 0x1A, 0x1A);
+        B("OnErrorBrush",                0xFF, 0xFF, 0xFF);
+        B("SuccessBrush",                0x14, 0x6C, 0x38);
+        B("OnSuccessBrush",              0xFF, 0xFF, 0xFF);
+
+        B("InverseSurfaceBrush",         0x2D, 0x30, 0x36);
+        B("InverseOnSurfaceBrush",       0xF1, 0xF4, 0xFA);
+
+        B("SwitchTrackOffBrush",         0xE2, 0xE6, 0xEE);
+        B("SwitchOutlineBrush",          0x74, 0x77, 0x7F);
+        B("SwitchThumbOffBrush",         0x74, 0x77, 0x7F);
+        B("ScrollThumbBrush",            0xC0, 0xC6, 0xD4);
         return d;
     }
 
@@ -116,18 +115,16 @@ public partial class App : Application
             settings.LastSeenVersion = WinTweaker.Data.AppInfo.Version;
             settings.Save();
 
+            var s = WinTweaker.Data.Strings.Get(settings.Lang);
             if (Environment.Version.Major < 10)
             {
                 var r = MessageBox.Show(
-                    "Для работы WinTweaker рекомендуется .NET 10.0 или новее.\n\n" +
-                    "Открыть страницу загрузки .NET 10.0?",
-                    "Требуется .NET 10.0", MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+                    s["dotnet_msg"], s["dotnet_title"],
+                    MessageBoxButton.OKCancel, MessageBoxImage.Warning);
                 if (r == MessageBoxResult.OK)
                     Process.Start(new ProcessStartInfo(DownloadUrl) { UseShellExecute = true });
             }
 
-            // Onboarding welcome
-            var s = WinTweaker.Data.Strings.Get(settings.Lang);
             MessageBox.Show(s["welcome_msg"], s["welcome_title"],
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }

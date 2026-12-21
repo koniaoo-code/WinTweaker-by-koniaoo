@@ -36,7 +36,7 @@ public partial class MainWindow : Window
     private string _lang;
     private Dictionary<string, List<Tweak>> _data;
     private string _currentSec = "performance";
-    private readonly Dictionary<string, Button> _navButtons = new();
+    private readonly Dictionary<string, RadioButton> _navButtons = new();
 
     private Button? _copyBtn;
     private Button? _uwpScanBtn;
@@ -54,11 +54,7 @@ public partial class MainWindow : Window
     private Task<Dictionary<string, string>>? _pcInfoTask;
     private Dictionary<string, string>? _pcInfoCache;
 
-    private int _logoClicks;   // easter egg counter
     private bool _explorerDirty;   // true when explorer tweaks applied, restart pending
-
-    private ItemsControl? _currentItemsControl;   // for live search filtering
-    private List<Tweak>? _currentTweakList;
 
     public string CurrentSection => _currentSec;
 
@@ -85,7 +81,6 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _dashTimer?.Stop();
-            _scrollAnim?.Stop();
             _explorerRestartTimer?.Stop();
         };
     }
@@ -122,7 +117,7 @@ public partial class MainWindow : Window
             Background = Brushes.Transparent,
             ResizeMode = ResizeMode.NoResize,
             SizeToContent = SizeToContent.Height,
-            Width = 540,
+            Width = 544,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = this,
             ShowInTaskbar = false,
@@ -130,45 +125,48 @@ public partial class MainWindow : Window
 
         var root = new Border
         {
-            Background = (Brush)FindResource("BgPanelBrush"),
-            CornerRadius = new CornerRadius(20),
-            BorderBrush = (Brush)FindResource("CardBorderBrush"),
+            Background = (Brush)FindResource("SurfaceContainerHighBrush"),
+            CornerRadius = new CornerRadius(28),
+            BorderBrush = (Brush)FindResource("OutlineVariantBrush"),
             BorderThickness = new Thickness(1),
-            Margin = new Thickness(16),
-            Effect = new System.Windows.Media.Effects.DropShadowEffect
-            { BlurRadius = 32, ShadowDepth = 0, Opacity = 0.55, Color = Colors.Black },
+            Margin = new Thickness(24),
         };
         root.MouseLeftButtonDown += (_, me) => { if (me.ButtonState == MouseButtonState.Pressed) win.DragMove(); };
 
-        var sp = new StackPanel { Margin = new Thickness(28, 24, 28, 24) };
+        var sp = new StackPanel { Margin = new Thickness(24) };
 
-        var head = new StackPanel { Orientation = Orientation.Horizontal };
-        head.Children.Add(new TextBlock { Text = "✨", FontSize = 22, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center });
-        head.Children.Add(new TextBlock { Text = _s["whatsnew_title"], FontSize = 22, FontWeight = FontWeights.Bold, Foreground = (Brush)FindResource("PrimaryTextBrush"), VerticalAlignment = VerticalAlignment.Center });
-        sp.Children.Add(head);
+        sp.Children.Add(new TextBlock
+        {
+            Text = _s["whatsnew_title"],
+            FontSize = 24, FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("OnSurfaceBrush"),
+            TextWrapping = TextWrapping.Wrap,
+        });
 
         sp.Children.Add(new TextBlock
         {
             Text = "WinTweaker v" + AppInfo.Version,
-            FontSize = 12, FontWeight = FontWeights.SemiBold,
-            Foreground = (Brush)FindResource("OrangeBrush"),
-            Margin = new Thickness(0, 2, 0, 18),
+            FontSize = 14, FontWeight = FontWeights.Medium,
+            Foreground = (Brush)FindResource("PrimaryBrush"),
+            Margin = new Thickness(0, 4, 0, 16),
         });
 
         foreach (var line in _s["whatsnew_body"].Split('\n'))
         {
             var t = line.Trim();
             if (t.Length == 0) continue;
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 11) };
-            row.Children.Add(new TextBlock { Text = "✓", FontSize = 13, FontWeight = FontWeights.Bold, Foreground = (Brush)FindResource("GreenBrush"), Margin = new Thickness(0, 1, 10, 0), VerticalAlignment = VerticalAlignment.Top });
-            row.Children.Add(new TextBlock { Text = t, FontSize = 13, Foreground = (Brush)FindResource("SecBrush"), TextWrapping = TextWrapping.Wrap, Width = 430 });
-            sp.Children.Add(row);
+            sp.Children.Add(new TextBlock
+            {
+                Text = t, FontSize = 14,
+                Foreground = (Brush)FindResource("OnSurfaceVariantBrush"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 12),
+            });
         }
 
-        var ok = MakeButton(_s["whatsnew_ok"], (Brush)FindResource("OrangeBrush"), 0);
-        ok.Height = 40;
+        var ok = ActionButton(_s["whatsnew_ok"], "FilledButton");
         ok.HorizontalAlignment = HorizontalAlignment.Stretch;
-        ok.Margin = new Thickness(0, 12, 0, 0);
+        ok.Margin = new Thickness(0, 8, 0, 0);
         ok.Click += (_, _) => win.Close();
         sp.Children.Add(ok);
 
@@ -194,6 +192,10 @@ public partial class MainWindow : Window
         ClearBtn.Content = _s["log_clear"];
         LogToggleBtn.Content = _s["log_lbl"];
         LogToggleBtn.ToolTip = _s["log_tip"];
+        LogCloseBtn.ToolTip = _s["log_close"];
+        System.Windows.Automation.AutomationProperties.SetName(LogCloseBtn, _s["log_close"]);
+        SearchClearBtn.ToolTip = _s["search_clear"];
+        System.Windows.Automation.AutomationProperties.SetName(SearchClearBtn, _s["search_clear"]);
         RestartExpBtn.Content = _s["restart_explorer"];
         RestartExpBtn.ToolTip = _s["restart_exp_tip"];
         SettingsBtn.Content = _s["settings_about"];
@@ -208,7 +210,7 @@ public partial class MainWindow : Window
         _navButtons.Clear();
         foreach (var sec in Strings.NavOrder)
         {
-            string glyph = Strings.Icons.TryGetValue(sec, out var ic) ? ic : "";
+            string glyph = Strings.Icons.TryGetValue(sec, out var ic) ? ic : "\uE700";
             string name = _s.Sections.TryGetValue(sec, out var n) ? n : sec;
 
             var row = new DockPanel { LastChildFill = true };
@@ -216,9 +218,8 @@ public partial class MainWindow : Window
             {
                 Text = glyph,
                 FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"),
-                FontSize = 14,
-                Width = 22,
-                Foreground = (Brush)FindResource("MutedBrush"),
+                FontSize = 16,
+                Width = 24,
                 TextAlignment = TextAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
@@ -228,18 +229,21 @@ public partial class MainWindow : Window
             {
                 Text = name,
                 VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(2, 0, 0, 0),
+                Margin = new Thickness(12, 0, 0, 0),
                 TextTrimming = TextTrimming.CharacterEllipsis,   // never clip mid-letter
             });
 
-            var btn = new Button
+            var btn = new RadioButton
             {
                 Content = row,
                 Style = (Style)FindResource("NavButton"),
-                Margin = new Thickness(0, 1, 0, 1),
+                GroupName = "nav",
+                Margin = new Thickness(0, 0, 0, 4),
                 Tag = sec,
+                IsChecked = sec == _currentSec,
             };
             btn.Click += OnNav;
+            System.Windows.Automation.AutomationProperties.SetName(btn, name);
             NavPanel.Children.Add(btn);
             _navButtons[sec] = btn;
         }
@@ -247,7 +251,7 @@ public partial class MainWindow : Window
 
     private void OnNav(object sender, RoutedEventArgs e)
     {
-        if (sender is Button b && b.Tag is string sec)
+        if (sender is RadioButton b && b.Tag is string sec)
             ShowSection(sec);
     }
 
@@ -267,22 +271,8 @@ public partial class MainWindow : Window
             if (SearchClearBtn != null) SearchClearBtn.Visibility = Visibility.Collapsed;
         }
 
-        var orange = (Brush)FindResource("OrangeBrush");
-        var activeBg = (Brush)FindResource("NavActiveBrush");   // Material You active indicator
-        var activeFg = (Brush)FindResource("NavActiveTextBrush");
-        var sec2 = (Brush)FindResource("SecBrush");
-        var muted = (Brush)FindResource("MutedBrush");
-        foreach (var (s, btn) in _navButtons)
-        {
-            bool on = s == sec;
-            btn.Foreground = on ? activeFg : sec2;
-            btn.Background = on ? activeBg : Brushes.Transparent;
-            btn.FontWeight = on ? FontWeights.Bold : FontWeights.SemiBold;
-            if (btn.Content is DockPanel dp && dp.Children.Count > 0 && dp.Children[0] is TextBlock iconTb)
-            {
-                iconTb.Foreground = on ? orange : muted;
-            }
-        }
+        foreach (var (key, btn) in _navButtons)
+            btn.IsChecked = key == sec;
 
         RenderSectionContent(sec);
     }
@@ -292,10 +282,7 @@ public partial class MainWindow : Window
     private void RenderSectionContent(string sec)
     {
         _searchActive = false;
-        _currentItemsControl = null;
-        _currentTweakList = null;
         _dashTimer?.Stop();                 // stop live dashboard updates when leaving
-        _scrollAnim?.Stop();
         ContentHost.Children.Clear();
         ContentScroll.ScrollToTop();
 
@@ -311,66 +298,17 @@ public partial class MainWindow : Window
             case "apps": BuildApps(); break;
             default: BuildTweaks(sec); break;
         }
-        FadeInContent();
-    }
-
-    // Smooth, eased wheel scroll on a single light timer (glides, low overhead).
-    private double _scrollTarget;
-    private DispatcherTimer? _scrollAnim;
-
-    private void OnContentWheel(object sender, MouseWheelEventArgs e)
-    {
-        if (sender is not ScrollViewer sv) return;
-        e.Handled = true;
-
-        if (_scrollAnim == null || !_scrollAnim.IsEnabled)
-            _scrollTarget = sv.VerticalOffset;     // resync when idle
-
-        _scrollTarget -= Math.Sign(e.Delta) * 55;  // step per notch (smaller = slower)
-        _scrollTarget = Math.Max(0, Math.Min(sv.ScrollableHeight, _scrollTarget));
-
-        if (_scrollAnim == null)
-        {
-            _scrollAnim = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) };
-            _scrollAnim.Tick += (_, _) =>
-            {
-                double cur = sv.VerticalOffset;
-                double diff = _scrollTarget - cur;
-                if (Math.Abs(diff) < 0.5) { sv.ScrollToVerticalOffset(_scrollTarget); _scrollAnim!.Stop(); return; }
-                sv.ScrollToVerticalOffset(cur + diff * 0.2);   // ease toward target
-            };
-        }
-        _scrollAnim.Start();
-    }
-
-    private void FadeInContent()
-    {
-        // Dynamic: slide up + fade in.
-        var tt = new TranslateTransform();
-        ContentHost.RenderTransform = tt;
-        var slide = new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(280))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        tt.BeginAnimation(TranslateTransform.YProperty, slide);
-
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-        };
-        ContentHost.BeginAnimation(OpacityProperty, fade);
     }
 
     // ── Tweak section ────────────────────────────────────
     private void BuildTweaks(string sec)
     {
-        _currentTweakList = _data.TryGetValue(sec, out var list) ? list : new List<Tweak>();
-        _currentItemsControl = new ItemsControl
+        var list = _data.TryGetValue(sec, out var l) ? l : new List<Tweak>();
+        ContentHost.Children.Add(new ItemsControl
         {
             ItemTemplate = (DataTemplate)Resources["TweakCardTemplate"],
-        };
-        ContentHost.Children.Add(_currentItemsControl);
-        _currentItemsControl.ItemsSource = _currentTweakList;
+            ItemsSource = list,
+        });
     }
 
     private void OnSearch(object sender, TextChangedEventArgs e)
@@ -408,7 +346,6 @@ public partial class MainWindow : Window
     {
         _searchActive = true;
         _dashTimer?.Stop();
-        _scrollAnim?.Stop();
         ContentHost.Children.Clear();
         ContentScroll.ScrollToTop();
 
@@ -419,28 +356,22 @@ public partial class MainWindow : Window
 
         if (matches.Count == 0)
         {
-            _currentItemsControl = null;
-            _currentTweakList = null;
             ContentHost.Children.Add(new TextBlock
             {
                 Text = _s["search_none"],
-                Foreground = (Brush)FindResource("SecBrush"),
-                FontSize = 13,
-                Margin = new Thickness(4, 24, 0, 0),
+                Foreground = (Brush)FindResource("OnSurfaceVariantBrush"),
+                FontSize = 14,
+                Margin = new Thickness(0, 24, 0, 0),
             });
         }
         else
         {
-            var ic = new ItemsControl
+            ContentHost.Children.Add(new ItemsControl
             {
                 ItemTemplate = (DataTemplate)Resources["TweakCardTemplate"],
                 ItemsSource = matches,
-            };
-            _currentItemsControl = ic;
-            _currentTweakList = matches;
-            ContentHost.Children.Add(ic);
+            });
         }
-        FadeInContent();
     }
 
     private string SectionTitle(string sec)
@@ -476,9 +407,6 @@ public partial class MainWindow : Window
     }
 
     // ── Bulk apply (always ENABLES + flips toggles) ──────
-    private async void OnApplySection(object sender, RoutedEventArgs e)
-        => await ApplyBulk(_data[_currentSec], _s["applied_sec"]);
-
     private async void OnApplyAll(object sender, RoutedEventArgs e)
     {
         var rp = MessageBox.Show(this, _s["rp_before_all"], _s["restore_point"],
@@ -504,7 +432,7 @@ public partial class MainWindow : Window
             if (DangerousTweaks.Contains(t.Id)) { skipped++; continue; }
             t.IsEnabled = true;                 // flips the visible switch ON (animated)
             _settings.SetTweak(t.Id, true);
-            Log($"► {t.Name}...", null);
+            Log($"{t.Name}...", null);
             var (ok, outp) = await Task.Run(() => CommandRunner.Run(t.Enable));
             Log($"  {ShortOut(outp)}", ok);
             if (ExplorerTweaks.Contains(t.Id)) _explorerDirty = true;
@@ -551,8 +479,8 @@ public partial class MainWindow : Window
         if (RebootBtn.Visibility == Visibility.Visible) return;
         RebootBtn.Visibility = Visibility.Visible;
         RebootBtn.BeginAnimation(OpacityProperty,
-            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(280))
-            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240))
+            { EasingFunction = new MaterialEasing() });
     }
 
     private void PromptReboot()
@@ -584,7 +512,7 @@ public partial class MainWindow : Window
         {
             t.IsEnabled = false;                 // flip toggle OFF
             _settings.SetTweak(t.Id, false);
-            Log($"↩ {t.Name}...", null);
+            Log($"{t.Name}...", null);
             var (ok, outp) = await Task.Run(() => CommandRunner.Run(t.Disable));
             Log($"  {ShortOut(outp)}", ok);
             if (ExplorerTweaks.Contains(t.Id)) _explorerDirty = true;
@@ -619,9 +547,9 @@ public partial class MainWindow : Window
         ContentHost.Children.Add(new TextBlock
         {
             Text = _s["loading"],
-            Foreground = (Brush)FindResource("SecBrush"),
-            FontSize = 13,
-            Margin = new Thickness(4, 30, 0, 0),
+            Foreground = (Brush)FindResource("OnSurfaceVariantBrush"),
+            FontSize = 14,
+            Margin = new Thickness(0, 24, 0, 0),
         });
 
         _pcInfoTask ??= SystemInfo.CollectAsync();
@@ -635,14 +563,9 @@ public partial class MainWindow : Window
     {
         ContentHost.Children.Clear();
 
-        var refresh = new Button
-        {
-            Content = _s["refresh"],
-            Style = (Style)FindResource("SmallButton"),
-            Height = 28,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            Margin = new Thickness(0, 0, 0, 4),
-        };
+        var refresh = ActionButton(_s["refresh"], "OutlinedButton");
+        refresh.HorizontalAlignment = HorizontalAlignment.Right;
+        refresh.Margin = new Thickness(0, 0, 0, 16);
         refresh.Click += (_, _) =>
         {
             _pcInfoCache = null;
@@ -659,23 +582,15 @@ public partial class MainWindow : Window
         AddPcGroup(_s["pc_disk"], (_s["l_disk"], info["disk"]));
         AddPcGroup(_s["pc_net"], (_s["l_ip"], info["ip"]));
         AddPcGroup(_s["pc_mobo"], (_s["l_mfr"], info["mobo_mfr"]), (_s["l_board"], info["mobo"]), (_s["l_bios"], info["bios"]));
-        FadeInContent();
     }
 
     private void AddPcGroup(string title, params (string k, string v)[] rows)
     {
-        ContentHost.Children.Add(new TextBlock
-        {
-            Text = title,
-            FontWeight = FontWeights.Bold,
-            FontSize = 12,
-            Foreground = (Brush)FindResource("OrangeBrush"),
-            Margin = new Thickness(2, 10, 0, 4),
-        });
+        ContentHost.Children.Add(SectionHeader(title, 8));
 
         var card = InfoCard();
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(160) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         for (int i = 0; i < rows.Length; i++)
@@ -683,17 +598,17 @@ public partial class MainWindow : Window
             grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var kl = new TextBlock
             {
-                Text = rows[i].k, FontSize = 11,
-                Foreground = (Brush)FindResource("MutedBrush"),
-                Margin = new Thickness(14, 5, 6, 5),
+                Text = rows[i].k, FontSize = 12,
+                Foreground = (Brush)FindResource("OnSurfaceVariantBrush"),
+                Margin = new Thickness(16, 8, 8, 8),
             };
             Grid.SetRow(kl, i); Grid.SetColumn(kl, 0); grid.Children.Add(kl);
 
             var vl = new TextBlock
             {
-                Text = rows[i].v, FontSize = 12, FontWeight = FontWeights.Bold,
-                Foreground = (Brush)FindResource("PrimaryTextBrush"),
-                Margin = new Thickness(6, 5, 12, 5), TextWrapping = TextWrapping.Wrap,
+                Text = rows[i].v, FontSize = 13, FontWeight = FontWeights.Medium,
+                Foreground = (Brush)FindResource("OnSurfaceBrush"),
+                Margin = new Thickness(8, 8, 16, 8), TextWrapping = TextWrapping.Wrap,
             };
             Grid.SetRow(vl, i); Grid.SetColumn(vl, 1); grid.Children.Add(vl);
         }
@@ -704,118 +619,111 @@ public partial class MainWindow : Window
     // ── About ────────────────────────────────────────────
     private void BuildAbout()
     {
-        var logo = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 28, 0, 2) };
-        logo.Children.Add(new TextBlock { Text = "Win", FontFamily = new FontFamily("Segoe UI Black"), FontSize = 32, Foreground = (Brush)FindResource("PrimaryTextBrush") });
-        logo.Children.Add(new TextBlock { Text = "Tweaker", FontFamily = new FontFamily("Segoe UI Black"), FontSize = 32, Foreground = (Brush)FindResource("OrangeBrush") });
-        // Easter egg #2: click the logo to make it spin.
-        var rot = new RotateTransform();
-        logo.RenderTransform = rot;
-        logo.RenderTransformOrigin = new Point(0.5, 0.5);
-        logo.Cursor = Cursors.Hand;
-        logo.MouseLeftButtonUp += (_, _) =>
-        {
-            rot.BeginAnimation(RotateTransform.AngleProperty,
-                new DoubleAnimation(0, 360, TimeSpan.FromMilliseconds(700))
-                { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut } });
-            Log(_s["egg_about"], true);
-        };
+        var logo = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 4) };
+        logo.Children.Add(new TextBlock { Text = "Win", FontFamily = new FontFamily("Segoe UI"), FontWeight = FontWeights.SemiBold, FontSize = 32, Foreground = (Brush)FindResource("OnSurfaceBrush") });
+        logo.Children.Add(new TextBlock { Text = "Tweaker", FontFamily = new FontFamily("Segoe UI"), FontWeight = FontWeights.SemiBold, FontSize = 32, Foreground = (Brush)FindResource("PrimaryBrush") });
         ContentHost.Children.Add(logo);
 
         ContentHost.Children.Add(new TextBlock
         {
-            Text = $"v{AppInfo.Version}  •  Windows Optimizer",
-            FontSize = 12, FontWeight = FontWeights.SemiBold,
-            Foreground = (Brush)FindResource("OrangeBrush"),
-            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 4),
+            Text = "v" + AppInfo.Version,
+            FontSize = 14, FontWeight = FontWeights.Medium,
+            Foreground = (Brush)FindResource("PrimaryBrush"),
+            HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8),
         });
         ContentHost.Children.Add(new TextBlock
         {
-            Text = _s["about_desc"], FontSize = 11,
-            Foreground = (Brush)FindResource("MutedBrush"),
+            Text = _s["about_desc"], FontSize = 14,
+            Foreground = (Brush)FindResource("OnSurfaceVariantBrush"),
             HorizontalAlignment = HorizontalAlignment.Center,
-            TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 0, 0, 16),
+            TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 24),
         });
 
-        // ── Quick actions / settings (relocated from the sidebar for a clean look) ──
-        ContentHost.Children.Add(new TextBlock
-        {
-            Text = _s["dash_quick"], FontWeight = FontWeights.Bold, FontSize = 12,
-            Foreground = (Brush)FindResource("OrangeBrush"), Margin = new Thickness(2, 4, 0, 8),
-        });
+        // ── Quick actions ──
+        ContentHost.Children.Add(SectionHeader(_s["dash_quick"]));
 
-        var applyAll = MakeButton(_s["apply_all"], (Brush)FindResource("OrangeBrush"), 0);
-        applyAll.Height = 44; applyAll.HorizontalAlignment = HorizontalAlignment.Stretch;
-        applyAll.Margin = new Thickness(0, 0, 0, 8);
+        var applyAll = ActionButton(_s["apply_all"], "FilledButton");
+        applyAll.HorizontalAlignment = HorizontalAlignment.Stretch;
+        applyAll.Margin = new Thickness(0, 0, 0, 4);
         applyAll.Click += OnApplyAll;
         ContentHost.Children.Add(applyAll);
 
-        var qaRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 12) };
-        var rpBtn = MakeSecondaryButton(_s["restore_point"], 230);
-        rpBtn.Height = 36; rpBtn.FontSize = 12; rpBtn.Click += OnRestorePoint;
-        var revBtn = MakeSecondaryButton(_s["revert_all"], 200);
-        revBtn.Height = 36; revBtn.FontSize = 12; revBtn.Click += OnRevertAll;
-        qaRow.Children.Add(rpBtn); qaRow.Children.Add(revBtn);
+        var qaRow = CenteredWrap();
+        var rpBtn = ActionButton(_s["restore_point"], "TonalButton");
+        rpBtn.MinWidth = 200;
+        rpBtn.Margin = new Thickness(4);
+        rpBtn.Click += OnRestorePoint;
+        var revBtn = ActionButton(_s["revert_all"], "OutlinedButton");
+        revBtn.MinWidth = 200;
+        revBtn.Margin = new Thickness(4);
+        revBtn.Click += OnRevertAll;
+        qaRow.Children.Add(rpBtn);
+        qaRow.Children.Add(revBtn);
         ContentHost.Children.Add(qaRow);
 
-        ContentHost.Children.Add(new TextBlock
-        {
-            Text = _s["presets"], FontWeight = FontWeights.Bold, FontSize = 12,
-            Foreground = (Brush)FindResource("OrangeBrush"), Margin = new Thickness(2, 2, 0, 8),
-        });
-        var presetRow = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 8) };
+        // ── Presets ──
+        ContentHost.Children.Add(SectionHeader(_s["presets"], 8));
+        var presetRow = CenteredWrap();
         foreach (var (tag, key) in new[] { ("cs2_esports", "preset_cs2"), ("gaming", "preset_gaming"), ("privacy", "preset_privacy"), ("minimal", "preset_minimal") })
         {
-            var pb = MakeSecondaryButton(_s[key], 145);
-            pb.Height = 34; pb.FontSize = 12; pb.Margin = new Thickness(4, 3, 4, 3); pb.Tag = tag; pb.Click += OnPreset;
+            var pb = ActionButton(_s[key], "OutlinedButton");
+            pb.Margin = new Thickness(4);
+            pb.Tag = tag;
+            pb.Click += OnPreset;
             presetRow.Children.Add(pb);
         }
         ContentHost.Children.Add(presetRow);
 
-        var langBtn = MakeSecondaryButton("RU / EN", 150);
-        langBtn.Height = 32; langBtn.FontSize = 12; langBtn.HorizontalAlignment = HorizontalAlignment.Center;
-        langBtn.Margin = new Thickness(0, 0, 0, 18);
+        var langBtn = ActionButton("RU / EN", "OutlinedButton");
+        langBtn.HorizontalAlignment = HorizontalAlignment.Center;
+        langBtn.Margin = new Thickness(0, 12, 0, 16);
         langBtn.Click += OnToggleLang;
         ContentHost.Children.Add(langBtn);
 
-        AddAboutTile("👤", _s["about_dev"], AppInfo.Developer);
-        AddAboutTile("📦", _s["about_ver"], "v" + AppInfo.Version);
-        AddAboutTile("💬", _s["about_dc"], AppInfo.Discord);
-        AddAboutTile("🔗", _s["about_gh"], "WinTweaker-by-koniaoo");
-        AddAboutTile("🌐", _s["about_site"], "koniaoo-code.netlify.app");
+        AddAboutTile(_s["about_dev"], AppInfo.Developer);
+        AddAboutTile(_s["about_ver"], "v" + AppInfo.Version);
+        AddAboutTile(_s["about_dc"], AppInfo.Discord);
+        AddAboutTile(_s["about_gh"], "WinTweaker-by-koniaoo");
+        AddAboutTile(_s["about_site"], "koniaoo-code.netlify.app");
 
         // Reliable in-app install (copies the app + makes shortcuts; no separate Setup.exe needed)
-        var install = MakeButton(_s["install_app"], (Brush)FindResource("OrangeBrush"), 0);
-        install.Height = 42;
+        var install = ActionButton(_s["install_app"], "TonalButton");
         install.HorizontalAlignment = HorizontalAlignment.Stretch;
-        install.Margin = new Thickness(60, 18, 60, 0);
+        install.Margin = new Thickness(0, 16, 0, 0);
         install.Click += (_, _) => Installer.Run(Environment.ProcessPath ?? "");
         ContentHost.Children.Add(install);
 
-        var bf = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 16, 0, 10) };
-        var gh = MakeButton(_s["open_gh"], (Brush)FindResource("OrangeBrush"), 170);
+        var bf = CenteredWrap();
+        bf.Margin = new Thickness(0, 12, 0, 0);
+        var gh = ActionButton(_s["open_gh"], "OutlinedButton");
+        gh.Margin = new Thickness(4);
         gh.Click += (_, _) => OpenUrl(AppInfo.GitHub);
         bf.Children.Add(gh);
 
-        var site = MakeSecondaryButton(_s["open_site"], 160);
+        var site = ActionButton(_s["open_site"], "OutlinedButton");
+        site.Margin = new Thickness(4);
         site.Click += (_, _) => OpenUrl(AppInfo.Website);
         bf.Children.Add(site);
 
-        _copyBtn = MakeButton(_s["copy_dc"], new SolidColorBrush(Color.FromRgb(0x58, 0x65, 0xF2)), 170);
+        _copyBtn = ActionButton(_s["copy_dc"], "OutlinedButton");
+        _copyBtn.MinWidth = 184;
+        _copyBtn.Margin = new Thickness(4);
         _copyBtn.Click += OnCopyDiscord;
         bf.Children.Add(_copyBtn);
-
         ContentHost.Children.Add(bf);
 
         // ── Profile export / import ──
-        var pf = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 6) };
-        var exp = MakeSecondaryButton(_s["export_profile"], 0);
-        exp.Height = 32; exp.FontSize = 11; exp.Padding = new Thickness(14, 0, 14, 0); exp.Margin = new Thickness(0);
+        var pf = CenteredWrap();
+        pf.Margin = new Thickness(0, 8, 0, 0);
+        var exp = ActionButton(_s["export_profile"], "OutlinedButton");
+        exp.Margin = new Thickness(4);
         exp.Click += OnExportProfile;
-        var imp = MakeSecondaryButton(_s["import_profile"], 0);
-        imp.Height = 32; imp.FontSize = 11; imp.Padding = new Thickness(14, 0, 14, 0); imp.Margin = new Thickness(8, 0, 0, 0);
+        var imp = ActionButton(_s["import_profile"], "OutlinedButton");
+        imp.Margin = new Thickness(4);
         imp.Click += OnImportProfile;
-        var thm = MakeSecondaryButton(_s["theme_toggle"], 0);
-        thm.Height = 32; thm.FontSize = 11; thm.Padding = new Thickness(14, 0, 14, 0); thm.Margin = new Thickness(8, 0, 0, 0);
+        var thm = ActionButton(_s["theme_toggle"], "OutlinedButton");
+        thm.Margin = new Thickness(4);
         thm.Click += (_, _) => App.ToggleTheme();
         pf.Children.Add(exp);
         pf.Children.Add(imp);
@@ -823,13 +731,18 @@ public partial class MainWindow : Window
         ContentHost.Children.Add(pf);
 
         // ── Update checker ──
-        var upRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 16) };
-        _updateStatus = new TextBlock { FontSize = 12, Foreground = (Brush)FindResource("MutedBrush"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
-        var checkBtn = MakeSecondaryButton(_s["check_updates"], 0);
-        checkBtn.Height = 30; checkBtn.FontSize = 11; checkBtn.Padding = new Thickness(14, 0, 14, 0); checkBtn.Margin = new Thickness(0);
+        var upRow = CenteredWrap();
+        upRow.Margin = new Thickness(0, 8, 0, 0);
+        _updateStatus = new TextBlock
+        {
+            FontSize = 12, Foreground = (Brush)FindResource("OnSurfaceVariantBrush"),
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 4, 12, 4),
+        };
+        var checkBtn = ActionButton(_s["check_updates"], "OutlinedButton");
+        checkBtn.Margin = new Thickness(4);
         checkBtn.Click += async (_, _) => await DoUpdateCheck();
-        _updateDownloadBtn = MakeButton(_s["update_download"], (Brush)FindResource("OrangeBrush"), 0);
-        _updateDownloadBtn.Height = 30; _updateDownloadBtn.FontSize = 11; _updateDownloadBtn.Padding = new Thickness(14, 0, 14, 0); _updateDownloadBtn.Margin = new Thickness(8, 0, 0, 0);
+        _updateDownloadBtn = ActionButton(_s["update_download"], "FilledButton");
+        _updateDownloadBtn.Margin = new Thickness(4);
         _updateDownloadBtn.Visibility = Visibility.Collapsed;
         _updateDownloadBtn.Click += (_, _) => OpenUrl(Updates.ReleasesPage);
         upRow.Children.Add(_updateStatus);
@@ -844,7 +757,7 @@ public partial class MainWindow : Window
     {
         if (_updateStatus == null) return;
         _updateStatus.Text = _s["checking_updates"];
-        _updateStatus.Foreground = (Brush)FindResource("MutedBrush");
+        _updateStatus.Foreground = (Brush)FindResource("OnSurfaceVariantBrush");
         if (_updateDownloadBtn != null) _updateDownloadBtn.Visibility = Visibility.Collapsed;
 
         var info = await Updates.CheckAsync();
@@ -853,38 +766,28 @@ public partial class MainWindow : Window
         if (info.LatestTag == null)
         {
             _updateStatus.Text = _s["update_offline"];
-            _updateStatus.Foreground = (Brush)FindResource("MutedBrush");
+            _updateStatus.Foreground = (Brush)FindResource("OnSurfaceVariantBrush");
         }
         else if (info.IsNewer)
         {
             _updateStatus.Text = _s["update_available"] + info.LatestTag;
-            _updateStatus.Foreground = (Brush)FindResource("OrangeBrush");
+            _updateStatus.Foreground = (Brush)FindResource("PrimaryBrush");
             if (_updateDownloadBtn != null) _updateDownloadBtn.Visibility = Visibility.Visible;
         }
         else
         {
             _updateStatus.Text = _s["update_latest"];
-            _updateStatus.Foreground = (Brush)FindResource("GreenBrush");
+            _updateStatus.Foreground = (Brush)FindResource("SuccessBrush");
         }
     }
 
-    private void AddAboutTile(string icon, string label, string value)
+    private void AddAboutTile(string label, string value)
     {
         var card = InfoCard();
-        card.Margin = new Thickness(40, 3, 40, 3);
-        var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        var ic = new TextBlock { Text = icon, FontSize = 20, Margin = new Thickness(14, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-        Grid.SetColumn(ic, 0); grid.Children.Add(ic);
-
-        var sp = new StackPanel { Margin = new Thickness(0, 10, 10, 10), VerticalAlignment = VerticalAlignment.Center };
-        sp.Children.Add(new TextBlock { Text = label, FontSize = 10, Foreground = (Brush)FindResource("MutedBrush") });
-        sp.Children.Add(new TextBlock { Text = value, FontSize = 12, FontWeight = FontWeights.Bold, Foreground = (Brush)FindResource("PrimaryTextBrush"), TextWrapping = TextWrapping.Wrap });
-        Grid.SetColumn(sp, 1); grid.Children.Add(sp);
-
-        card.Child = grid;
+        var sp = new StackPanel { Margin = new Thickness(16, 12, 16, 12) };
+        sp.Children.Add(new TextBlock { Text = label, FontSize = 12, Foreground = (Brush)FindResource("OnSurfaceVariantBrush") });
+        sp.Children.Add(new TextBlock { Text = value, FontSize = 14, FontWeight = FontWeights.Medium, Foreground = (Brush)FindResource("OnSurfaceBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+        card.Child = sp;
         ContentHost.Children.Add(card);
     }
 
@@ -934,15 +837,14 @@ public partial class MainWindow : Window
     {
         ContentHost.Children.Add(new TextBlock
         {
-            Text = "⚠  " + _s["uwp_warn"],
-            FontSize = 11, Foreground = (Brush)FindResource("RedBrush"),
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 6, 0, 8),
+            Text = _s["uwp_warn"],
+            FontSize = 13, Foreground = (Brush)FindResource("ErrorBrush"),
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 16),
         });
 
-        _uwpScanBtn = MakeButton(_s["uwp_scan"], (Brush)FindResource("OrangeBrush"), 0);
-        _uwpScanBtn.Height = 42;
+        _uwpScanBtn = ActionButton(_s["uwp_scan"], "FilledButton");
         _uwpScanBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _uwpScanBtn.Margin = new Thickness(0, 0, 0, 10);
+        _uwpScanBtn.Margin = new Thickness(0, 0, 0, 16);
         _uwpScanBtn.Click += OnUwpScan;
         ContentHost.Children.Add(_uwpScanBtn);
 
@@ -965,20 +867,11 @@ public partial class MainWindow : Window
 
         if (apps.Count == 0)
         {
-            _uwpList.Children.Add(new TextBlock
-            {
-                Text = _s["uwp_none"], Foreground = (Brush)FindResource("SecBrush"),
-                FontSize = 13, Margin = new Thickness(0, 16, 0, 0),
-            });
+            _uwpList.Children.Add(NoteLabel(_s["uwp_none"]));
             return;
         }
 
-        _uwpList.Children.Add(new TextBlock
-        {
-            Text = _s["uwp_found"] + apps.Count,
-            Foreground = (Brush)FindResource("MutedBrush"),
-            FontSize = 11, Margin = new Thickness(0, 0, 0, 6),
-        });
+        _uwpList.Children.Add(FoundLabel(_s["uwp_found"] + apps.Count));
         foreach (var app in apps)
             _uwpList.Children.Add(MakeUwpCard(app));
     }
@@ -986,20 +879,19 @@ public partial class MainWindow : Window
     private Border MakeUwpCard(UwpApp app)
     {
         var card = InfoCard();
-        card.Margin = new Thickness(0, 0, 0, 3);
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var sp = new StackPanel { Margin = new Thickness(14, 8, 8, 8) };
-        sp.Children.Add(new TextBlock { Text = app.Display, FontWeight = FontWeights.SemiBold, FontSize = 12, Foreground = (Brush)FindResource("PrimaryTextBrush"), TextWrapping = TextWrapping.Wrap });
-        sp.Children.Add(new TextBlock { Text = app.Name, FontSize = 10, Foreground = (Brush)FindResource("MutedBrush"), TextWrapping = TextWrapping.Wrap });
+        var sp = new StackPanel { Margin = new Thickness(16, 12, 8, 12) };
+        sp.Children.Add(new TextBlock { Text = app.Display, FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = (Brush)FindResource("OnSurfaceBrush"), TextWrapping = TextWrapping.Wrap });
+        sp.Children.Add(new TextBlock { Text = app.Name, FontSize = 12, Foreground = (Brush)FindResource("OnSurfaceVariantBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         Grid.SetColumn(sp, 0); grid.Children.Add(sp);
 
-        var btn = MakeButton(_s["uwp_remove"], (Brush)FindResource("RedBrush"), 96);
-        btn.Height = 30;
-        btn.Margin = new Thickness(8, 8, 12, 8);
+        var btn = ActionButton(_s["uwp_remove"], "DangerButton");
+        btn.MinWidth = 112;
+        btn.Margin = new Thickness(8, 12, 16, 12);
         btn.VerticalAlignment = VerticalAlignment.Center;
         btn.Click += async (_, _) => await RemoveUwp(app, btn);
         Grid.SetColumn(btn, 1); grid.Children.Add(btn);
@@ -1014,16 +906,17 @@ public partial class MainWindow : Window
         btn.IsEnabled = false;
         bool ok = await UwpApps.RemoveAsync(app);
         btn.Content = ok ? _s["uwp_removed"] : _s["uwp_err"];
-        btn.Background = ok ? (Brush)FindResource("GreenBrush") : (Brush)FindResource("RedBrush");
+        btn.Background = (Brush)FindResource(ok ? "SuccessBrush" : "ErrorBrush");
+        btn.Foreground = (Brush)FindResource(ok ? "OnSuccessBrush" : "OnErrorBrush");
         Log($"{app.Display}: {(ok ? _s["uwp_removed"] : _s["uwp_err"])}", ok);
     }
 
     // ── Startup manager ──────────────────────────────────
     private void BuildStartup()
     {
-        _startupScanBtn = MakeButton(_s["startup_scan"], (Brush)FindResource("OrangeGradient"), 0);
-        _startupScanBtn.Height = 42; _startupScanBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _startupScanBtn.Margin = new Thickness(0, 0, 0, 10);
+        _startupScanBtn = ActionButton(_s["startup_scan"], "FilledButton");
+        _startupScanBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _startupScanBtn.Margin = new Thickness(0, 0, 0, 16);
         _startupScanBtn.Click += OnStartupScan;
         ContentHost.Children.Add(_startupScanBtn);
         _startupList = new StackPanel();
@@ -1054,9 +947,9 @@ public partial class MainWindow : Window
     // ── Services manager ─────────────────────────────────
     private void BuildServices()
     {
-        _svcScanBtn = MakeButton(_s["svc_scan"], (Brush)FindResource("OrangeGradient"), 0);
-        _svcScanBtn.Height = 42; _svcScanBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _svcScanBtn.Margin = new Thickness(0, 0, 0, 10);
+        _svcScanBtn = ActionButton(_s["svc_scan"], "FilledButton");
+        _svcScanBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _svcScanBtn.Margin = new Thickness(0, 0, 0, 16);
         _svcScanBtn.Click += OnServicesScan;
         ContentHost.Children.Add(_svcScanBtn);
         _svcList = new StackPanel();
@@ -1068,7 +961,7 @@ public partial class MainWindow : Window
         if (_svcScanBtn == null || _svcList == null) return;
         _svcScanBtn.Content = _s["uwp_scanning"]; _svcScanBtn.IsEnabled = false;
         _svcList.Children.Clear();
-        var items = await WinServices.ScanAsync();
+        var items = await WinServices.ScanAsync(_lang);
         _svcScanBtn.Content = _s["svc_scan"]; _svcScanBtn.IsEnabled = true;
         if (_currentSec != "services" || _searchActive) return;
         _svcList.Children.Add(FoundLabel(_s["found"] + items.Count));
@@ -1086,9 +979,9 @@ public partial class MainWindow : Window
     // ── Uninstall programs ───────────────────────────────
     private void BuildApps()
     {
-        _appsScanBtn = MakeButton(_s["apps_scan"], (Brush)FindResource("OrangeGradient"), 0);
-        _appsScanBtn.Height = 42; _appsScanBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _appsScanBtn.Margin = new Thickness(0, 0, 0, 10);
+        _appsScanBtn = ActionButton(_s["apps_scan"], "FilledButton");
+        _appsScanBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _appsScanBtn.Margin = new Thickness(0, 0, 0, 16);
         _appsScanBtn.Click += OnAppsScan;
         ContentHost.Children.Add(_appsScanBtn);
         _appsList = new StackPanel();
@@ -1107,23 +1000,26 @@ public partial class MainWindow : Window
         _appsList.Children.Add(FoundLabel(_s["found"] + items.Count));
         foreach (var app in items)
         {
-            var card = InfoCard(); card.Margin = new Thickness(0, 0, 0, 3);
+            var card = InfoCard();
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var sp = new StackPanel { Margin = new Thickness(14, 8, 8, 8) };
-            sp.Children.Add(new TextBlock { Text = app.Name, FontWeight = FontWeights.SemiBold, FontSize = 12, Foreground = (Brush)FindResource("PrimaryTextBrush"), TextWrapping = TextWrapping.Wrap });
+            var sp = new StackPanel { Margin = new Thickness(16, 12, 8, 12) };
+            sp.Children.Add(new TextBlock { Text = app.Name, FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = (Brush)FindResource("OnSurfaceBrush"), TextWrapping = TextWrapping.Wrap });
             if (app.Publisher.Length > 0)
-                sp.Children.Add(new TextBlock { Text = app.Publisher, FontSize = 10, Foreground = (Brush)FindResource("MutedBrush"), TextWrapping = TextWrapping.Wrap });
+                sp.Children.Add(new TextBlock { Text = app.Publisher, FontSize = 12, Foreground = (Brush)FindResource("OnSurfaceVariantBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
             Grid.SetColumn(sp, 0); grid.Children.Add(sp);
-            var btn = MakeButton(_s["apps_uninstall"], (Brush)FindResource("RedBrush"), 96);
-            btn.Height = 30; btn.Margin = new Thickness(8, 8, 12, 8); btn.VerticalAlignment = VerticalAlignment.Center;
+            var btn = ActionButton(_s["apps_uninstall"], "DangerButton");
+            btn.MinWidth = 112;
+            btn.Margin = new Thickness(8, 12, 16, 12);
+            btn.VerticalAlignment = VerticalAlignment.Center;
             btn.Click += async (_, _) =>
             {
                 btn.Content = "..."; btn.IsEnabled = false;
                 bool ok = await InstalledApps.UninstallAsync(app);
                 btn.Content = ok ? _s["uwp_removed"] : _s["uwp_err"];
-                btn.Background = ok ? (Brush)FindResource("GreenBrush") : (Brush)FindResource("RedBrush");
+                btn.Background = (Brush)FindResource(ok ? "SuccessBrush" : "ErrorBrush");
+                btn.Foreground = (Brush)FindResource(ok ? "OnSuccessBrush" : "OnErrorBrush");
                 Log($"{app.Name}: {(ok ? _s["uwp_removed"] : _s["uwp_err"])}", ok);
             };
             Grid.SetColumn(btn, 1); grid.Children.Add(btn);
@@ -1135,16 +1031,16 @@ public partial class MainWindow : Window
     // Card with title + subtitle + an on/off Switch toggle.
     private Border TwoLineToggleCard(string title, string subtitle, bool on, Func<bool, Task> onToggle)
     {
-        var card = InfoCard(); card.Margin = new Thickness(0, 0, 0, 3);
+        var card = InfoCard();
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var sp = new StackPanel { Margin = new Thickness(14, 10, 8, 10) };
-        sp.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 12, Foreground = (Brush)FindResource("PrimaryTextBrush"), TextWrapping = TextWrapping.Wrap });
+        var sp = new StackPanel { Margin = new Thickness(16, 12, 8, 12) };
+        sp.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = (Brush)FindResource("OnSurfaceBrush"), TextWrapping = TextWrapping.Wrap });
         if (!string.IsNullOrEmpty(subtitle))
-            sp.Children.Add(new TextBlock { Text = subtitle, FontSize = 10, Foreground = (Brush)FindResource("MutedBrush"), TextWrapping = TextWrapping.Wrap });
+            sp.Children.Add(new TextBlock { Text = subtitle, FontSize = 12, Foreground = (Brush)FindResource("OnSurfaceVariantBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
         Grid.SetColumn(sp, 0); grid.Children.Add(sp);
-        var tg = new ToggleButton { Style = (Style)FindResource("Switch"), IsChecked = on, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 14, 0) };
+        var tg = new ToggleButton { Style = (Style)FindResource("Switch"), IsChecked = on, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 16, 0) };
         tg.Click += async (_, _) => { try { await onToggle(tg.IsChecked == true); } catch { /* ignore */ } };
         Grid.SetColumn(tg, 1); grid.Children.Add(tg);
         card.Child = grid;
@@ -1153,97 +1049,72 @@ public partial class MainWindow : Window
 
     private TextBlock NoteLabel(string text) => new()
     {
-        Text = text, Foreground = (Brush)FindResource("SecBrush"),
-        FontSize = 13, Margin = new Thickness(0, 16, 0, 0),
+        Text = text, Foreground = (Brush)FindResource("OnSurfaceVariantBrush"),
+        FontSize = 14, Margin = new Thickness(0, 16, 0, 0),
     };
 
     private TextBlock FoundLabel(string text) => new()
     {
-        Text = text, Foreground = (Brush)FindResource("MutedBrush"),
-        FontSize = 11, Margin = new Thickness(0, 0, 0, 6),
+        Text = text, Foreground = (Brush)FindResource("OnSurfaceVariantBrush"),
+        FontSize = 12, Margin = new Thickness(0, 0, 0, 8),
     };
 
     // ── Dashboard (health score + live monitoring + quick actions) ──
     private DispatcherTimer? _dashTimer;
     private TextBlock? _dashRam, _dashProc, _dashScore, _dashStatusBadge;
-    private Border? _dashScoreCircle;
     private ProgressBar? _dashHealthBar;
 
     private void BuildDashboard()
     {
-        // 1. Hero Health Card (Material You elevated container)
+        // 1. System health summary
         var hero = InfoCard();
-        hero.Margin = new Thickness(0, 4, 0, 14);
+        hero.Margin = new Thickness(0, 4, 0, 16);
         var heroGrid = new Grid { Margin = new Thickness(24, 20, 24, 20) };
         heroGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         heroGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        // Left: big score in modern circular pill container
-        _dashScoreCircle = new Border
-        {
-            Width = 72,
-            Height = 72,
-            CornerRadius = new CornerRadius(36),
-            Background = (Brush)FindResource("BgSidebarBrush"),
-            BorderThickness = new Thickness(2.5),
-            BorderBrush = (Brush)FindResource("GreenBrush"),
-            Margin = new Thickness(0, 0, 22, 0),
-            VerticalAlignment = VerticalAlignment.Center
-        };
         _dashScore = new TextBlock
         {
             Text = "—",
-            FontSize = 28,
-            FontWeight = FontWeights.Bold,
-            Foreground = (Brush)FindResource("GreenBrush"),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
+            FontSize = 40,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("SuccessBrush"),
+            MinWidth = 88,
+            Margin = new Thickness(0, 0, 20, 0),
+            VerticalAlignment = VerticalAlignment.Center,
         };
-        _dashScoreCircle.Child = _dashScore;
-        Grid.SetColumn(_dashScoreCircle, 0);
-        heroGrid.Children.Add(_dashScoreCircle);
+        Grid.SetColumn(_dashScore, 0);
+        heroGrid.Children.Add(_dashScore);
 
-        // Right: Title, Subtitle, Status Badge, and Health meter bar
         var heroSp = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 3) };
+        var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
         titleRow.Children.Add(new TextBlock
         {
             Text = _s["dash_health"],
-            FontSize = 17,
-            FontWeight = FontWeights.Bold,
-            Foreground = (Brush)FindResource("PrimaryTextBrush"),
-            VerticalAlignment = VerticalAlignment.Center
+            FontSize = 18,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("OnSurfaceBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
         });
 
         _dashStatusBadge = new TextBlock
         {
             Text = _s["dash_status_great"],
-            FontSize = 11.5,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = (Brush)FindResource("GreenBrush"),
+            FontSize = 12,
+            FontWeight = FontWeights.Medium,
+            Foreground = (Brush)FindResource("SuccessBrush"),
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(12, 0, 0, 0)
+            Margin = new Thickness(12, 0, 0, 0),
         };
         titleRow.Children.Add(_dashStatusBadge);
         heroSp.Children.Add(titleRow);
 
-        heroSp.Children.Add(new TextBlock
-        {
-            Text = _s["dash_subtitle"],
-            FontSize = 12,
-            Foreground = (Brush)FindResource("MutedBrush"),
-            TextWrapping = TextWrapping.Wrap
-        });
-
         _dashHealthBar = new ProgressBar
         {
-            Height = 5,
             Value = 100,
             Maximum = 100,
-            Margin = new Thickness(0, 8, 0, 0),
-            Foreground = (Brush)FindResource("GreenBrush"),
-            Background = (Brush)FindResource("ChipBrush"),
-            BorderThickness = new Thickness(0)
+            Height = 8,
+            Margin = new Thickness(0, 4, 0, 0),
         };
         heroSp.Children.Add(_dashHealthBar);
 
@@ -1252,44 +1123,27 @@ public partial class MainWindow : Window
         hero.Child = heroGrid;
         ContentHost.Children.Add(hero);
 
-        // 2. Metrics Section Title
-        ContentHost.Children.Add(new TextBlock
-        {
-            Text = _s["dash_metrics"],
-            FontWeight = FontWeights.Bold,
-            FontSize = 12.5,
-            Foreground = (Brush)FindResource("OrangeBrush"),
-            Margin = new Thickness(2, 0, 0, 8)
-        });
+        // 2. Metrics
+        ContentHost.Children.Add(SectionHeader(_s["dash_metrics"]));
 
-        // 3. Metrics Tiles Grid (3 columns)
-        var metricsPanel = new UniformGrid { Columns = 3, Margin = new Thickness(0, 0, 0, 14) };
+        var metricsPanel = new UniformGrid { Columns = 3, Margin = new Thickness(0, 0, -8, 0) };
 
-        _dashRam = AddMetricTile(metricsPanel, "💾", _s["dash_ram"], "—");
-        _dashProc = AddMetricTile(metricsPanel, "⚙️", _s["dash_proc"], "—");
-        AddMetricTile(metricsPanel, "💽", _s["dash_disk"], DiskFreeText());
-        AddMetricTile(metricsPanel, "⏱️", _s["dash_uptime"], UptimeText());
-        AddMetricTile(metricsPanel, "🚀", _s["dash_applied"], AppliedCount().ToString());
+        _dashRam = AddMetricTile(metricsPanel, _s["dash_ram"], "—");
+        _dashProc = AddMetricTile(metricsPanel, _s["dash_proc"], "—");
+        AddMetricTile(metricsPanel, _s["dash_disk"], DiskFreeText());
+        AddMetricTile(metricsPanel, _s["dash_uptime"], UptimeText());
+        AddMetricTile(metricsPanel, _s["dash_applied"], AppliedCount().ToString());
         string osName = Environment.OSVersion.Version.Major >= 10
             ? (Environment.OSVersion.Version.Build >= 22000 ? "Windows 11" : "Windows 10")
             : "Windows";
-        AddMetricTile(metricsPanel, "🛡️", _s["pc_system"], $"{osName} x64");
+        AddMetricTile(metricsPanel, _s["pc_system"], $"{osName} x64");
 
         ContentHost.Children.Add(metricsPanel);
 
-        // 4. Quick Actions Section Title
-        ContentHost.Children.Add(new TextBlock
-        {
-            Text = _s["dash_quick"],
-            FontWeight = FontWeights.Bold,
-            FontSize = 12.5,
-            Foreground = (Brush)FindResource("OrangeBrush"),
-            Margin = new Thickness(2, 2, 0, 8)
-        });
+        // 3. Quick actions
+        ContentHost.Children.Add(SectionHeader(_s["dash_quick"], 8));
 
-        // Prominent Hero Action: CS2 Esports
-        var qaCs2 = MakeButton(_s["qa_cs2"], (Brush)FindResource("OrangeBrush"), 0);
-        qaCs2.Height = 44;
+        var qaCs2 = ActionButton(_s["qa_cs2"], "FilledButton");
         qaCs2.HorizontalAlignment = HorizontalAlignment.Stretch;
         qaCs2.Margin = new Thickness(0, 0, 0, 8);
         qaCs2.Click += async (_, _) =>
@@ -1302,10 +1156,11 @@ public partial class MainWindow : Window
         };
         ContentHost.Children.Add(qaCs2);
 
-        // 2-Column Grid for Secondary Quick Actions
-        var qaGrid = new UniformGrid { Columns = 2, Margin = new Thickness(-3, 0, -3, 8) };
+        var qaGrid = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, -8, 0) };
 
-        var qaShaders = MakeSecondaryButton(_s["qa_shaders"], 0);
+        var qaShaders = ActionButton(_s["qa_shaders"], "TonalButton");
+        qaShaders.ToolTip = "DirectX, NVIDIA, AMD";
+        qaShaders.Margin = new Thickness(0, 0, 8, 8);
         qaShaders.Click += async (_, _) =>
         {
             Log(_s["qa_shaders"], null);
@@ -1315,7 +1170,8 @@ public partial class MainWindow : Window
         };
         qaGrid.Children.Add(qaShaders);
 
-        var qa1 = MakeSecondaryButton(_s["qa_minimal"], 0);
+        var qa1 = ActionButton(_s["qa_minimal"], "TonalButton");
+        qa1.Margin = new Thickness(0, 0, 8, 8);
         qa1.Click += async (_, _) =>
         {
             var tw = _data.Values.SelectMany(x => x).Where(t => Presets.Sets["minimal"].Contains(t.Id)).ToList();
@@ -1323,7 +1179,8 @@ public partial class MainWindow : Window
         };
         qaGrid.Children.Add(qa1);
 
-        var qa2 = MakeSecondaryButton(_s["qa_restore"], 0);
+        var qa2 = ActionButton(_s["qa_restore"], "TonalButton");
+        qa2.Margin = new Thickness(0, 0, 8, 8);
         qa2.Click += async (_, _) =>
         {
             Log(_s["restore_creating"], null);
@@ -1332,30 +1189,33 @@ public partial class MainWindow : Window
         };
         qaGrid.Children.Add(qa2);
 
-        var qa3 = MakeSecondaryButton(_s["qa_clean"], 0);
+        var qa3 = ActionButton(_s["qa_clean"], "TonalButton");
+        qa3.Margin = new Thickness(0, 0, 8, 8);
         qa3.Click += async (_, _) =>
         {
             Log(_s["qa_clean"], null);
             var (ok, _) = await Task.Run(() => CommandRunner.Run(@"cmd /c ""del /q /f /s %TEMP%\* 2>nul"""));
-            Log("Temp", ok);
+            Log(_s["qa_clean"], ok);
         };
         qaGrid.Children.Add(qa3);
 
-        var qa4 = MakeSecondaryButton(_s["qa_dns"], 0);
+        var qa4 = ActionButton(_s["qa_dns"], "TonalButton");
+        qa4.Margin = new Thickness(0, 0, 8, 8);
         qa4.Click += async (_, _) =>
         {
             Log(_s["qa_dns"], null);
             var (ok, _) = await Task.Run(() => CommandRunner.Run("ipconfig /flushdns"));
-            Log("DNS", ok);
+            Log(_s["qa_dns"], ok);
         };
         qaGrid.Children.Add(qa4);
 
-        var qa5 = MakeSecondaryButton(_s["qa_recycle"], 0);
+        var qa5 = ActionButton(_s["qa_recycle"], "TonalButton");
+        qa5.Margin = new Thickness(0, 0, 8, 8);
         qa5.Click += async (_, _) =>
         {
             Log(_s["qa_recycle"], null);
             var (ok, _) = await Task.Run(() => CommandRunner.Run(@"PowerShell -Command ""Clear-RecycleBin -Force -EA SilentlyContinue"""));
-            Log("Recycle Bin", ok);
+            Log(_s["qa_recycle"], ok);
         };
         qaGrid.Children.Add(qa5);
 
@@ -1367,25 +1227,20 @@ public partial class MainWindow : Window
         _dashTimer.Start();
     }
 
-    private TextBlock AddMetricTile(Panel parent, string icon, string title, string initialVal)
+    private TextBlock AddMetricTile(Panel parent, string title, string initialVal)
     {
-        var card = new Border
-        {
-            Style = (Style)FindResource("MetricCardBorder"),
-        };
+        var card = new Border { Style = (Style)FindResource("MetricCardBorder") };
         var sp = new StackPanel();
-        var hRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
-        hRow.Children.Add(new TextBlock { Text = icon, FontSize = 13, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center });
-        hRow.Children.Add(new TextBlock { Text = title, FontSize = 11, Foreground = (Brush)FindResource("MutedBrush"), VerticalAlignment = VerticalAlignment.Center });
-        sp.Children.Add(hRow);
+        sp.Children.Add(new TextBlock { Text = title, FontSize = 12, Foreground = (Brush)FindResource("OnSurfaceVariantBrush") });
 
         var valTb = new TextBlock
         {
             Text = initialVal,
-            FontSize = 14,
-            FontWeight = FontWeights.Bold,
-            Foreground = (Brush)FindResource("PrimaryTextBrush"),
-            TextTrimming = TextTrimming.CharacterEllipsis
+            FontSize = 16,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("OnSurfaceBrush"),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(0, 4, 0, 0),
         };
         sp.Children.Add(valTb);
         card.Child = sp;
@@ -1403,11 +1258,10 @@ public partial class MainWindow : Window
         if (_dashScore != null)
         {
             int score = ComputeScore(load, disk, proc);
+            var col = score >= 75 ? (Brush)FindResource("SuccessBrush")
+                : score >= 50 ? (Brush)FindResource("PrimaryBrush") : (Brush)FindResource("ErrorBrush");
             _dashScore.Text = score.ToString();
-            var col = score >= 75 ? (Brush)FindResource("GreenBrush")
-                : score >= 50 ? (Brush)FindResource("OrangeBrush") : (Brush)FindResource("RedBrush");
             _dashScore.Foreground = col;
-            if (_dashScoreCircle != null) _dashScoreCircle.BorderBrush = col;
             if (_dashHealthBar != null)
             {
                 _dashHealthBar.Value = score;
@@ -1437,9 +1291,14 @@ public partial class MainWindow : Window
         catch { return 100; }
     }
 
-    private static string DiskFreeText()
+    private string DiskFreeText()
     {
-        try { var d = new DriveInfo("C"); return $"{DiskFreePercent()} %  ({d.AvailableFreeSpace / 1073741824.0:0.0} ГБ)"; }
+        try
+        {
+            var d = new DriveInfo("C");
+            string unit = _lang == "en" ? "GB" : "ГБ";
+            return $"{DiskFreePercent()}% ({d.AvailableFreeSpace / 1073741824.0:0.0} {unit})";
+        }
         catch { return "—"; }
     }
 
@@ -1459,12 +1318,12 @@ public partial class MainWindow : Window
     {
         ContentHost.Children.Add(new TextBlock
         {
-            Text = _s["bench_desc"], FontSize = 13, Foreground = (Brush)FindResource("SecBrush"),
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 6, 0, 12),
+            Text = _s["bench_desc"], FontSize = 14, Foreground = (Brush)FindResource("OnSurfaceVariantBrush"),
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 16),
         });
-        _benchBtn = MakeButton(_s["bench_run"], (Brush)FindResource("OrangeGradient"), 0);
-        _benchBtn.Height = 44; _benchBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
-        _benchBtn.Margin = new Thickness(0, 0, 0, 12);
+        _benchBtn = ActionButton(_s["bench_run"], "FilledButton");
+        _benchBtn.HorizontalAlignment = HorizontalAlignment.Stretch;
+        _benchBtn.Margin = new Thickness(0, 0, 0, 16);
         _benchBtn.Click += OnRunBenchmark;
         ContentHost.Children.Add(_benchBtn);
         _benchResult = new StackPanel();
@@ -1486,9 +1345,9 @@ public partial class MainWindow : Window
     private Border BenchCard(string label, long score)
     {
         var card = InfoCard();
-        var sp = new StackPanel { Margin = new Thickness(18, 14, 18, 14), HorizontalAlignment = HorizontalAlignment.Center };
-        sp.Children.Add(new TextBlock { Text = score.ToString(), FontSize = 34, FontWeight = FontWeights.Bold, Foreground = (Brush)FindResource("OrangeBrush"), HorizontalAlignment = HorizontalAlignment.Center });
-        sp.Children.Add(new TextBlock { Text = label + " · " + _s["bench_score"], FontSize = 12, Foreground = (Brush)FindResource("SecBrush"), HorizontalAlignment = HorizontalAlignment.Center });
+        var sp = new StackPanel { Margin = new Thickness(16, 16, 16, 16), HorizontalAlignment = HorizontalAlignment.Center };
+        sp.Children.Add(new TextBlock { Text = score.ToString(), FontSize = 36, FontWeight = FontWeights.SemiBold, Foreground = (Brush)FindResource("PrimaryBrush"), HorizontalAlignment = HorizontalAlignment.Center });
+        sp.Children.Add(new TextBlock { Text = label + " · " + _s["bench_score"], FontSize = 12, Foreground = (Brush)FindResource("OnSurfaceVariantBrush"), HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 4, 0, 0) });
         card.Child = sp;
         return card;
     }
@@ -1496,53 +1355,38 @@ public partial class MainWindow : Window
     // ── Shared UI factories ──────────────────────────────
     private Border InfoCard() => new()
     {
-        Background = (Brush)FindResource("BgCardBrush"),
-        CornerRadius = new CornerRadius(16),
-        BorderThickness = new Thickness(1),
-        BorderBrush = (Brush)FindResource("CardBorderBrush"),
-        Margin = new Thickness(0, 0, 0, 4),
+        Style = (Style)FindResource("CardBorder"),
+        Margin = new Thickness(0, 0, 0, 8),
     };
 
-    private Button MakeButton(string text, Brush bg, double width)
+    private TextBlock SectionHeader(string text, double topMargin = 0) => new()
     {
-        var b = new Button
-        {
-            Content = text,
-            Style = (Style)FindResource("FlatButton"),
-            Background = bg,
-            Height = 42,
-            FontSize = 13,
-            Margin = new Thickness(6, 0, 6, 0),
-        };
-        if (width > 0) b.Width = width;
-        return b;
-    }
+        Text = text,
+        FontWeight = FontWeights.SemiBold,
+        FontSize = 14,
+        Foreground = (Brush)FindResource("OnSurfaceBrush"),
+        Margin = new Thickness(0, topMargin, 0, 8),
+    };
 
-    // Secondary (non-accent) button. Uses themed brushes and pill container so it reads correctly
-    // in both dark and light mode.
-    private Button MakeSecondaryButton(string text, double width)
+    private static WrapPanel CenteredWrap() => new()
     {
-        var b = new Button
+        Orientation = Orientation.Horizontal,
+        HorizontalAlignment = HorizontalAlignment.Center,
+    };
+
+    private Button ActionButton(string text, string styleKey = "FilledButton")
+        => new()
         {
             Content = text,
-            Style = (Style)FindResource("SecondaryButton"),
-            Height = 38,
-            FontSize = 12.5,
-            Margin = new Thickness(4, 3, 4, 3),
+            Style = (Style)FindResource(styleKey),
         };
-        if (width > 0) b.Width = width;
-        return b;
-    }
 
     // ── Admin state ──────────────────────────────────────
     private void UpdateAdmin()
     {
         bool admin = Settings.IsAdministrator();
-        var col = admin ? (Brush)FindResource("GreenBrush") : (Brush)FindResource("RedBrush");
-        string txt = admin ? _s["admin_ok"] : _s["admin_no"];
-
-        AdminDot.Text = txt;
-        AdminDot.Foreground = col;
+        AdminDot.Text = admin ? _s["admin_ok"] : _s["admin_no"];
+        AdminDot.Foreground = admin ? (Brush)FindResource("SuccessBrush") : (Brush)FindResource("ErrorBrush");
 
         if (!admin) Log(_s["no_admin"], false);
     }
@@ -1550,57 +1394,21 @@ public partial class MainWindow : Window
     // ── Reboot recommendation button ─────────────────────
     private void OnRebootClick(object sender, RoutedEventArgs e) => PromptReboot();
 
-    // ── Easter egg #1: tap the sidebar logo ──────────────
-    private void OnLogoClick(object sender, MouseButtonEventArgs e)
-    {
-        if (LogoBox.RenderTransform is ScaleTransform st)
-        {
-            var pulse = new DoubleAnimation(1, 1.18, TimeSpan.FromMilliseconds(110))
-            {
-                AutoReverse = true,
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            st.BeginAnimation(ScaleTransform.ScaleXProperty, pulse);
-            st.BeginAnimation(ScaleTransform.ScaleYProperty, pulse);
-        }
-
-        if (++_logoClicks >= 5)
-        {
-            _logoClicks = 0;
-            Log(_s["egg_logo"], true);
-        }
-    }
-
     private DispatcherTimer? _toastTimer;
 
-    private void ShowToast(string msg, bool? ok)
+    private void ShowToast(string msg)
     {
-        if (ToastNotification == null || ToastText == null || ToastIcon == null) return;
+        if (ToastNotification == null || ToastText == null) return;
         ToastText.Text = msg;
-        if (ok == true)
-        {
-            ToastIcon.Text = "✓";
-            ToastIcon.Foreground = (Brush)FindResource("GreenBrush");
-            ToastNotification.BorderBrush = (Brush)FindResource("GreenBrush");
-        }
-        else if (ok == false)
-        {
-            ToastIcon.Text = "⚠";
-            ToastIcon.Foreground = (Brush)FindResource("RedBrush");
-            ToastNotification.BorderBrush = (Brush)FindResource("RedBrush");
-        }
-        else
-        {
-            ToastIcon.Text = "ℹ";
-            ToastIcon.Foreground = (Brush)FindResource("OrangeBrush");
-            ToastNotification.BorderBrush = (Brush)FindResource("OrangeBrush");
-        }
 
-        var slideIn = new DoubleAnimation(25, 0, TimeSpan.FromMilliseconds(220))
+        var slideIn = new DoubleAnimation(16, 0, TimeSpan.FromMilliseconds(200))
         {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            EasingFunction = new MaterialEasing(),
         };
-        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200));
+        var fadeIn = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new MaterialEasing(),
+        };
         ToastTranslate.BeginAnimation(TranslateTransform.YProperty, slideIn);
         ToastNotification.BeginAnimation(OpacityProperty, fadeIn);
 
@@ -1609,8 +1417,14 @@ public partial class MainWindow : Window
         _toastTimer.Tick += (_, _) =>
         {
             _toastTimer.Stop();
-            var fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(300));
-            var slideOut = new DoubleAnimation(0, 15, TimeSpan.FromMilliseconds(300));
+            var fadeOut = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(200))
+            {
+                EasingFunction = new MaterialEasing(),
+            };
+            var slideOut = new DoubleAnimation(0, 8, TimeSpan.FromMilliseconds(200))
+            {
+                EasingFunction = new MaterialEasing(),
+            };
             ToastNotification.BeginAnimation(OpacityProperty, fadeOut);
             ToastTranslate.BeginAnimation(TranslateTransform.YProperty, slideOut);
         };
@@ -1625,10 +1439,13 @@ public partial class MainWindow : Window
             Dispatcher.Invoke(() => Log(msg, ok));
             return;
         }
-        string icon = ok == true ? "✓" : ok == false ? "✗" : "►";
-        LogBox.AppendText($"[{DateTime.Now:HH:mm:ss}] {icon} {msg}\n");
+        string ts = DateTime.Now.ToString("HH:mm:ss");
+        string line = ok == true ? $"[{ts}] [OK] {msg}"
+            : ok == false ? $"[{ts}] [ERROR] {msg}"
+            : $"[{ts}] {msg}";
+        LogBox.AppendText(line + "\n");
         LogBox.ScrollToEnd();
-        if (ok != null) ShowToast(msg, ok);
+        if (ok != null) ShowToast(msg);
     }
 
     private static string ShortOut(string outp)
